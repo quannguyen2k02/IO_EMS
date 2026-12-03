@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36414.22
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IOMotion", "IOMotion.csproj", "{8A7150F9-0217-40EE-B177-484DEA032671}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8A7150F9-0217-40EE-B177-484DEA032671}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8A7150F9-0217-40EE-B177-484DEA032671}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8A7150F9-0217-40EE-B177-484DEA032671}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8A7150F9-0217-40EE-B177-484DEA032671}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {05723EB3-B2B4-40AC-B9D7-7B8A20D64634}
+	EndGlobalSection
+EndGlobal

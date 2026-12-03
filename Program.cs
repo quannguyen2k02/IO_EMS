@@ -95,6 +95,17 @@ namespace IOMotion
         }
     }
 
+    // ClassMap cho V_CCD.csv (không có header: module, camera, exposureTime)
+    public sealed class VccdMap : ClassMap<VccdDTO>
+    {
+        public VccdMap()
+        {
+            Map(m => m.Module).Index(0);
+            Map(m => m.Camera).Index(1);
+            Map(m => m.ExposureTime).Index(2);
+        }
+    }
+
     // ─── NEW ─── ClassMap cho file 修改动作记录.csv
     public sealed class ReplacementMap : ClassMap<ReplacementRecordDTO>
     {
@@ -228,7 +239,7 @@ namespace IOMotion
         private static readonly string _productPath;
         private static readonly string _autoPost;
         private static readonly string _configPath;
-        private static readonly int _portPostIntervalSeconds;
+        private static readonly int _portPostIntervalHours;
 
         static Program()
         {
@@ -262,10 +273,10 @@ namespace IOMotion
                 ConfigurationManager.AppSettings["ConfigPath"]
                 ?? @"E:\Config";
 
-            _portPostIntervalSeconds =
+            _portPostIntervalHours =
                 int.TryParse(
                     ConfigurationManager.AppSettings[
-                        "PortPostIntervalSeconds"],
+                        "PortPostIntervalHours"],
                     out var interval)
                         ? Math.Max(interval, 1)
                         : 2;
@@ -604,6 +615,54 @@ namespace IOMotion
                 }
                 // ─── END NEW ────────────────────────────────────────────
 
+                // Watch V_CCD.csv — nằm trong _configPath, không theo model.
+                string vccdPath =
+                    Path.Combine(
+                        _configPath,
+                        "V_CCD.csv");
+
+                if (File.Exists(vccdPath))
+                {
+                    if (autoPost)
+                    {
+                        Console.WriteLine(
+                            $"Post, vccd: {vccdPath}");
+
+                        Logger.Log(
+                            $"Post, vccd: {vccdPath}");
+
+                        PostData.SendVccd(
+                            vccdPath,
+                            _ioId,
+                            _httpClient);
+                    }
+
+                    Logger.Log(
+                        $"Watching V_CCD: {vccdPath}");
+
+                    var watcherVccd =
+                        new FileWatcherWithDebounce(
+                            vccdPath,
+                            filePath =>
+                            {
+                                PostData.SendVccd(
+                                    filePath,
+                                    _ioId,
+                                    _httpClient);
+                            },
+                            debounceMs: 3000);
+
+                    watchers.Add(watcherVccd);
+                }
+                else
+                {
+                    Console.WriteLine(
+                        $"⚠️ Không tìm thấy V_CCD.csv: {vccdPath}");
+
+                    Logger.LogError(
+                        $"Can not find V_CCD.csv: {vccdPath}");
+                }
+
                 // Không watch portPath.
                 // Chỉ gọi SendPort theo chu kỳ.
                 string portPath =
@@ -616,15 +675,15 @@ namespace IOMotion
                         portPath,
                         _ioId,
                         _httpClient,
-                        _portPostIntervalSeconds,
+                        _portPostIntervalHours,
                         autoPost,
                         cancellationTokenSource.Token);
 
                 Console.WriteLine(
-                    $"✅ SendPort chạy mỗi {_portPostIntervalSeconds} giờ.");
+                    $"✅ SendPort chạy mỗi {_portPostIntervalHours} giờ.");
 
                 Logger.Log(
-                    $"SendPort interval: {_portPostIntervalSeconds} hour");
+                    $"SendPort interval: {_portPostIntervalHours} hour");
 
                 Console.WriteLine(
                     "✅ Đang theo dõi các file CSV...");

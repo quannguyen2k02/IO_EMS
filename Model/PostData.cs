@@ -382,6 +382,65 @@ namespace IOMotion.Model
                 Logger.LogError($"Error when handling port {csvFilePath}: {ex.Message}");
             }
         }
+        public static void SendVccd(string csvFilePath, int ioId, HttpClient httpClient)
+        {
+            try
+            {
+                Console.WriteLine($"📤 Đọc file V_CCD: {csvFilePath}");
+                Logger.Log($"Read file V_CCD: {csvFilePath}");
+
+                // File V_CCD.csv không có dòng header: module,camera,exposureTime
+                var config = GetConfigWithLogging(hasHeader: false);
+
+                List<VccdDTO> vccds;
+                using (var fileStream = new FileStream(csvFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var reader = new StreamReader(fileStream, Encoding.GetEncoding("GB2312")))
+                using (var csv = new CsvReader(reader, config))
+                {
+                    csv.Context.RegisterClassMap<VccdMap>();
+                    vccds = csv.GetRecords<VccdDTO>().ToList();
+                }
+
+                ConvertNullStringToEmpty(vccds);
+
+                if (vccds.Count == 0)
+                {
+                    Console.WriteLine($"⚠️ File V_CCD {csvFilePath} không có dữ liệu.");
+                    Logger.Log($"File V_CCD {csvFilePath} has not data.");
+                    return;
+                }
+
+                vccds.ForEach(item => item.IOId = ioId);
+
+                var request = new VccdRequest
+                {
+                    IOId = ioId,
+                    Vccds = vccds
+                };
+
+                string json = JsonSerializer.Serialize(request, new JsonSerializerOptions { WriteIndented = true });
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                HttpResponseMessage response = httpClient.PutAsync("/api/IO/Update-Vccd", content).Result;
+
+                string responseBody = response.Content.ReadAsStringAsync().Result;
+                if (!response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"❌ [vccd] Status: {response.StatusCode}, Response: {responseBody}");
+                    Logger.LogError($"[vccd] Status: {response.StatusCode}, Body: {responseBody}");
+                }
+                else
+                {
+                    Console.WriteLine($"✅ [vccd] Status: {response.StatusCode}, Records: {vccds.Count}");
+                    Logger.Log($"[vccd] Status: {response.StatusCode}, Records: {vccds.Count}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Lỗi khi xử lý V_CCD {csvFilePath}: {ex.Message}");
+                Logger.LogError($"Error when handling V_CCD {csvFilePath}: {ex.Message}");
+            }
+        }
+
         public static void SendReplaceRecord(string csvFilePath, int ioId, HttpClient httpClient)
         {
             try
